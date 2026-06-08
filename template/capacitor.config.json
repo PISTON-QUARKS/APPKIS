@@ -1,0 +1,8 @@
+{
+    "appId": "{{PACKAGE_ID}}",
+    "appName": "{{APP_NAME}}",
+    "webDir": "www",
+    "server": {
+        "androidScheme": "https"
+    }
+}

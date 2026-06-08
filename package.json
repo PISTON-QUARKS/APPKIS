@@ -1,0 +1,29 @@
+{
+    "name": "appkis",
+    "version": "1.0.0",
+    "description": "Fábrica de APKs - Convierte HTML en aplicaciones Android",
+    "main": "server.js",
+    "scripts": {
+        "start": "node server.js"
+    },
+    "keywords": [
+        "apk",
+        "android",
+        "capacitor",
+        "html"
+    ],
+    "author": "",
+    "license": "ISC",
+    "dependencies": {
+        "axios": "^1.13.6",
+        "clsx": "^2.1.1",
+        "dotenv": "^17.4.2",
+        "express": "^4.18.2",
+        "framer-motion": "^12.38.0",
+        "fs-extra": "^11.2.0",
+        "lucide-react": "^0.577.0",
+        "multer": "^1.4.5-lts.1",
+        "tailwind-merge": "^3.5.0",
+        "uuid": "^9.0.0"
+    }
+}

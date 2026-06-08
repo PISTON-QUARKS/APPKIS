@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APPKIS — Piston Quarks Factory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #000000;
+    --bg-elevated: #0A0A0C;
+    --bg-panel: #0D0D10;
+    --border: rgba(255,255,255,0.08);
+    --border-accent: rgba(0,229,255,0.25);
+    --cyan: #00E5FF;
+    --cyan-dim: rgba(0,229,255,0.12);
+    --green: #00FF41;
+    --text: #ECECEC;
+    --text-dim: #888888;
+    --text-faint: #444444;
+    --radius: 8px;
+    --font-ui: 'Inter', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  }
+
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-ui); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow: hidden; }
+
+  /* ── LAYOUT ── */
+  .shell { display: grid; grid-template-columns: 56px 1fr; grid-template-rows: 48px 1fr; height: 100vh; }
+  .topbar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid var(--border); background: var(--bg); position: relative; z-index: 10; }
+  .sidebar { grid-row: 2; border-right: 1px solid var(--border); background: var(--bg-panel); display: flex; flex-direction: column; align-items: center; padding: 16px 0; gap: 4px; }
+  .main { grid-row: 2; display: grid; grid-template-columns: 1fr 320px; gap: 0; overflow: hidden; }
+  .panel-left { display: flex; flex-direction: column; gap: 0; overflow-y: auto; padding: 24px; }
+  .panel-right { border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ── TOPBAR ── */
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-mark { width: 24px; height: 24px; background: var(--cyan); border-radius: 4px; display: flex; align-items: center; justify-content: center; }
+  .logo-mark svg { width: 14px; height: 14px; fill: #000; }
+  .logo-name { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; color: var(--text); }
+  .logo-name span { color: var(--cyan); }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .status-pill { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border); background: var(--bg-elevated); font-size: 11px; font-family: var(--font-mono); color: var(--text-dim); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse-dot 2s infinite; }
+  @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .btn-icon { width: 32px; height: 32px; border-radius: var(--radius); border: 1px solid var(--border); background: transparent; color: var(--text-dim); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; }
+  .btn-icon:hover { border-color: var(--border-accent); color: var(--cyan); background: var(--cyan-dim); }
+
+  /* ── SIDEBAR ICONS ── */
+  .nav-item { width: 36px; height: 36px; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-faint); transition: all 0.15s; position: relative; }
+  .nav-item:hover { color: var(--text-dim); background: rgba(255,255,255,0.04); }
+  .nav-item.active { color: var(--cyan); background: var(--cyan-dim); }
+  .nav-item.active::before { content:''; position:absolute; left:0; top:50%; transform:translateY(-50%); width:2px; height:18px; background: var(--cyan); border-radius:0 2px 2px 0; left:-8px; }
+  .nav-spacer { flex: 1; }
+  .nav-item svg { width: 16px; height: 16px; }
+
+  /* ── FORM SECTION ── */
+  .section { margin-bottom: 20px; }
+  .section-label { font-size: 11px; font-weight: 500; color: var(--text-dim); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 8px; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; color: var(--text-dim); letter-spacing: 0.05em; text-transform: uppercase; }
+  .field input, .field textarea {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+    resize: none;
+    width: 100%;
+  }
+  .field input:focus, .field textarea:focus { border-color: var(--border-accent); box-shadow: 0 0 0 3px rgba(0,229,255,0.06); }
+  .field input::placeholder, .field textarea::placeholder { color: var(--text-faint); }
+  .field textarea { min-height: 180px; font-family: var(--font-mono); font-size: 12px; line-height: 1.6; }
+
+  /* ── ACTIONS ── */
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .btn-primary {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 20px; border-radius: var(--radius);
+    background: var(--cyan); color: #000;
+    font-family: var(--font-ui); font-size: 13px; font-weight: 600;
+    border: none; cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .btn-primary:hover { box-shadow: 0 0 20px rgba(0,229,255,0.35), 0 0 40px rgba(0,229,255,0.1); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary svg { width: 15px; height: 15px; }
+  .btn-secondary {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 20px; border-radius: var(--radius);
+    background: transparent; color: var(--text);
+    font-family: var(--font-ui); font-size: 13px; font-weight: 500;
+    border: 1px solid var(--border); cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--border-accent); color: var(--cyan); background: var(--cyan-dim); }
+  .btn-secondary svg { width: 15px; height: 15px; }
+
+  /* ── REPO SECTION ── */
+  .repo-row { display: flex; gap: 8px; }
+  .repo-row input { flex: 1; }
+  .btn-ghost { padding: 9px 14px; border-radius: var(--radius); border: 1px solid var(--border); background: transparent; color: var(--text-dim); font-family: var(--font-mono); font-size: 11px; cursor: pointer; white-space: nowrap; transition: all 0.15s; }
+  .btn-ghost:hover { border-color: var(--border-accent); color: var(--cyan); }
+
+  /* ── PROGRESS ── */
+  .progress-wrap { display: none; margin-bottom: 20px; }
+  .progress-wrap.show { display: block; }
+  .progress-bar { height: 3px; background: var(--bg-elevated); border-radius: 2px; overflow: hidden; margin-top: 8px; }
+  .progress-fill { height: 100%; background: var(--cyan); border-radius: 2px; transition: width 0.3s ease; box-shadow: 0 0 8px var(--cyan); }
+  .progress-label { font-size: 11px; font-family: var(--font-mono); color: var(--cyan); }
+
+  /* ── DOWNLOAD ── */
+  .download-btn { display: none; align-items: center; gap: 8px; padding: 10px 16px; border-radius: var(--radius); background: rgba(0,255,65,0.08); border: 1px solid rgba(0,255,65,0.2); color: var(--green); font-family: var(--font-mono); font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: none; transition: all 0.2s; }
+  .download-btn.show { display: flex; }
+  .download-btn:hover { background: rgba(0,255,65,0.15); box-shadow: 0 0 12px rgba(0,255,65,0.2); }
+
+  /* ── TERMINAL PANEL ── */
+  .terminal-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; background: var(--bg-panel); flex-shrink: 0; }
+  .terminal-dots { display: flex; gap: 5px; }
+  .terminal-dots span { width: 8px; height: 8px; border-radius: 50%; }
+  .td-red { background: #FF5F56; }
+  .td-yellow { background: #FFBD2E; }
+  .td-green { background: #27C93F; }
+  .terminal-title { font-family: var(--font-mono); font-size: 11px; color: var(--text-faint); margin-left: 4px; letter-spacing: 0.04em; }
+  .terminal-body { flex: 1; overflow-y: auto; padding: 16px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.7; background: #000; color: var(--green); }
+  .terminal-body::-webkit-scrollbar { width: 4px; }
+  .terminal-body::-webkit-scrollbar-track { background: transparent; }
+  .terminal-body::-webkit-scrollbar-thumb { background: #1a1a1a; border-radius: 2px; }
+  .log-line { display: block; }
+  .log-prompt { color: var(--cyan); }
+  .log-info { color: var(--green); }
+  .log-warn { color: #FFBD2E; }
+  .log-error { color: #FF5F56; }
+  .log-dim { color: var(--text-faint); }
+
+  /* ── AI CHAT ── */
+  .chat-section { border-top: 1px solid var(--border); display: flex; flex-direction: column; height: 300px; flex-shrink: 0; }
+  .chat-header { padding: 10px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; background: var(--bg-panel); flex-shrink: 0; }
+  .chat-agent-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+  .chat-agent-name { font-size: 11px; font-weight: 500; color: var(--cyan); letter-spacing: 0.04em; text-transform: uppercase; }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .chat-messages::-webkit-scrollbar { width: 3px; }
+  .chat-messages::-webkit-scrollbar-thumb { background: #1a1a1a; }
+  .msg { padding: 10px 12px; border-radius: 6px; font-size: 12.5px; line-height: 1.55; max-width: 95%; }
+  .msg-agent { background: rgba(0,229,255,0.06); border: 1px solid rgba(0,229,255,0.12); color: var(--text); align-self: flex-start; }
+  .msg-user { background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-dim); align-self: flex-end; }
+  .chat-input-row { padding: 10px 12px; border-top: 1px solid var(--border); display: flex; gap: 8px; background: var(--bg-panel); flex-shrink: 0; }
+  .chat-input { flex: 1; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; color: var(--text); font-family: var(--font-ui); font-size: 12.5px; outline: none; transition: border-color 0.15s; }
+  .chat-input:focus { border-color: var(--border-accent); }
+  .chat-input::placeholder { color: var(--text-faint); }
+  .btn-send { width: 32px; height: 32px; border-radius: 6px; background: var(--cyan); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; flex-shrink: 0; }
+  .btn-send:hover { box-shadow: 0 0 12px rgba(0,229,255,0.4); }
+  .btn-send svg { width: 14px; height: 14px; fill: #000; }
+
+  /* ── MODAL HISTORIAL ── */
+  .modal-backdrop {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-accent);
+    border-radius: 12px;
+    width: 720px;
+    max-width: 95vw;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 0 60px rgba(0,229,255,0.08), 0 24px 48px rgba(0,0,0,0.6);
+    animation: modal-in 0.2s ease;
+  }
+  @keyframes modal-in {
+    from { opacity:0; transform:translateY(16px) scale(0.98); }
+    to   { opacity:1; transform:translateY(0) scale(1); }
+  }
+  .modal-header {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .modal-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .modal-title svg { width:15px; height:15px; color: var(--cyan); }
+  .modal-count {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: var(--cyan-dim);
+    color: var(--cyan);
+    border: 1px solid rgba(0,229,255,0.2);
+  }
+  .modal-close {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .modal-close:hover { border-color: #FF5F56; color: #FF5F56; }
+  .modal-close svg { width: 12px; height: 12px; }
+  .modal-body { overflow-y: auto; flex: 1; }
+  .modal-body::-webkit-scrollbar { width: 4px; }
+  .modal-body::-webkit-scrollbar-thumb { background: #1a1a1a; border-radius: 2px; }
+  .modal-empty {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--text-faint);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.8;
+  }
+  .modal-empty svg { width:32px; height:32px; margin-bottom:12px; display:block; margin-left:auto; margin-right:auto; color: var(--border-accent); }
+  .registry-table { width: 100%; border-collapse: collapse; }
+  .registry-table thead tr { border-bottom: 1px solid var(--border); }
+  .registry-table thead th {
+    text-align: left;
+    padding: 10px 16px;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-faint);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .registry-table tbody tr {
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    transition: background 0.1s;
+  }
+  .registry-table tbody tr:hover { background: rgba(255,255,255,0.02); }
+  .registry-table td { padding: 12px 16px; font-size: 12.5px; vertical-align: middle; }
+  .reg-name { font-weight: 500; color: var(--text); max-width: 200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .reg-file { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); max-width: 160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .badge-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+  .badge-apk { background: rgba(0,229,255,0.1); color: var(--cyan); border: 1px solid rgba(0,229,255,0.2); }
+  .badge-exe { background: rgba(130,90,255,0.12); color: #a78bfa; border: 1px solid rgba(130,90,255,0.25); }
+  .reg-date { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-faint); white-space: nowrap; }
+  .reg-size { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-dim); }
+  .reg-actions { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+  .btn-dl {
+    display: flex; align-items: center; gap: 5px;
+    padding: 5px 10px;
+    border-radius: 5px;
+    background: rgba(0,255,65,0.08);
+    border: 1px solid rgba(0,255,65,0.2);
+    color: var(--green);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-dl:hover { background: rgba(0,255,65,0.15); box-shadow: 0 0 8px rgba(0,255,65,0.15); }
+  .btn-dl svg { width: 11px; height: 11px; }
+  .btn-dl.disabled { opacity: 0.35; pointer-events: none; }
+  .btn-del {
+    width: 26px; height: 26px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-faint);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .btn-del:hover { border-color: rgba(255,95,86,0.4); color: #FF5F56; background: rgba(255,95,86,0.06); }
+  .btn-del svg { width: 11px; height: 11px; }
+  .modal-footer {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .footer-info { font-family: var(--font-mono); font-size: 10px; color: var(--text-faint); }
+  .btn-reload {
+    display: flex; align-items: center; gap: 5px;
+    padding: 6px 12px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-reload:hover { border-color: var(--border-accent); color: var(--cyan); }
+  .btn-reload svg { width: 11px; height: 11px; }
+
+  /* ── SCROLLBAR ── */
+  .panel-left::-webkit-scrollbar { width: 4px; }
+  .panel-left::-webkit-scrollbar-track { background: transparent; }
+  .panel-left::-webkit-scrollbar-thumb { background: #1a1a1a; border-radius: 2px; }
+</style>
+</head>
+<body>
+<!-- MODAL HISTORIAL -->
+<div class="modal-backdrop" id="historyModal" onclick="if(event.target===this)closeHistory()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><polyline points="8,5 8,8 10,10"/></svg>
+        Historial de Builds
+        <span class="modal-count" id="historyCount">0</span>
+      </div>
+      <button class="modal-close" onclick="closeHistory()" title="Cerrar">
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 2l8 8M10 2l-8 8"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="historyBody">
+      <div class="modal-empty">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>
+        Cargando historial...
+      </div>
+    </div>
+    <div class="modal-footer">
+      <span class="footer-info" id="historyInfo">Piston Quarks · APPKIS Factory</span>
+      <button class="btn-reload" onclick="loadHistory()">
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 6A4 4 0 112 6" stroke-linecap="round"/><polyline points="10,3 10,6 7,6" fill="currentColor" stroke="none"/></svg>
+        Actualizar
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="shell">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 14 14"><path d="M2 2h4v4H2zm6 0h4v4H8zM2 8h4v4H2zm6 3h1v-3h3v1h-2v2h-2z"/></svg>
+      </div>
+      <span class="logo-name">APPKIS <span>FACTORY</span></span>
+    </div>
+    <div class="topbar-right">
+      <div class="status-pill">
+        <div class="dot" id="server-dot"></div>
+        <span id="server-status">Conectando...</span>
+      </div>
+      <button class="btn-icon" title="Historial" onclick="toggleHistory()">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><polyline points="8,5 8,8 10,10"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="nav-item active" title="Factory">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+    </div>
+    <div class="nav-item" title="Builds">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12l4-8 3 5 2-3 3 6"/></svg>
+    </div>
+    <div class="nav-item" title="Repositorios">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5" cy="4" r="2"/><circle cx="11" cy="12" r="2"/><circle cx="11" cy="4" r="2"/><path d="M5 6v4a2 2 0 002 2h2M11 6V7"/></svg>
+    </div>
+    <div class="nav-spacer"></div>
+    <div class="nav-item" title="Ajustes">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.22 3.22l1.42 1.42M11.36 11.36l1.42 1.42M3.22 12.78l1.42-1.42M11.36 4.64l1.42-1.42"/></svg>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- LEFT PANEL -->
+    <div class="panel-left">
+
+      <div class="section">
+        <div class="section-label">Identificación de App</div>
+        <div class="row-2">
+          <div class="field">
+            <label>Nombre de App</label>
+            <input type="text" id="appName" placeholder="Mi App Piston" value="Mi App Piston">
+          </div>
+          <div class="field">
+            <label>Package ID</label>
+            <input type="text" id="packageId" placeholder="com.piston.app" value="com.piston.app">
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Motores de IA (Inyección en App)</div>
+        <div class="row-2">
+          <div class="field">
+            <label>OpenRouter API Key</label>
+            <input type="text" id="openRouterKey" placeholder="(Opcional) sk-or-v1-...">
+          </div>
+          <div class="field">
+            <label>Gemini API Key</label>
+            <input type="text" id="geminiKey" placeholder="(Opcional) AIzaSy...">
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Código Fuente</div>
+        <div class="field">
+          <textarea id="codeInput" placeholder="// Pega tu código HTML o React aquí...&#10;// APPKIS detecta automáticamente el tipo y lo envuelve."></textarea>
+        </div>
+      </div>
+
+      <!-- PROGRESS -->
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-label" id="progressLabel">Iniciando...</div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- ACTIONS -->
+      <div class="actions">
+        <button class="btn-primary" onclick="generate('apk')">
+          <svg viewBox="0 0 15 15" fill="currentColor"><path d="M7.5 1L13 8H10v6H5V8H2L7.5 1z"/></svg>
+          Generar APK
+        </button>
+        <button class="btn-secondary" onclick="generate('exe')">
+          <svg viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="11" height="9" rx="1"/><path d="M5 12v1M10 12v1M4 14h7"/></svg>
+          Generar EXE
+        </button>
+      </div>
+
+      <a class="download-btn" id="downloadBtn" href="#" download>
+        <svg viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7.5 1v9M4 7l3.5 3.5L11 7"/><path d="M2 13h11"/></svg>
+        Descargar Build
+      </a>
+
+      <div class="divider"></div>
+
+      <div class="section">
+        <div class="section-label">Git → Ejecutable</div>
+        <div class="repo-row">
+          <div class="field" style="flex:1">
+            <input type="text" id="repoUrl" placeholder="https://github.com/usuario/repo">
+          </div>
+          <button class="btn-ghost" onclick="convertRepo()">CONVERTIR REPO →</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="panel-right">
+
+      <!-- TERMINAL -->
+      <div class="terminal-header">
+        <div class="terminal-dots">
+          <span class="td-red"></span>
+          <span class="td-yellow"></span>
+          <span class="td-green"></span>
+        </div>
+        <span class="terminal-title">piston-factory · bash</span>
+      </div>
+      <div class="terminal-body" id="terminal">
+        <span class="log-line log-dim">╔══════════════════════════════════════╗</span>
+        <span class="log-line log-dim">║  PISTON QUARKS · APPKIS ENGINE v19   ║</span>
+        <span class="log-line log-dim">╚══════════════════════════════════════╝</span>
+        <span class="log-line"> </span>
+        <span class="log-line"><span class="log-prompt">$</span> <span class="log-info">Sistema inicializado en modo local.</span></span>
+        <span class="log-line"><span class="log-prompt">$</span> <span class="log-info">Monitoreando entorno de compilación...</span></span>
+        <span class="log-line"><span class="log-dim">──────────────────────────────────────</span></span>
+      </div>
+
+      <!-- CHAT -->
+      <div class="chat-section">
+        <div class="chat-header">
+          <div class="chat-agent-dot"></div>
+          <span class="chat-agent-name">Piston Quarks IA</span>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+          <div class="msg msg-agent">¡Hola! Soy Piston Quarks IA.<br>Pega tu código y dime qué quieres construir, o si necesitas solucionar algún error de compilación.</div>
+        </div>
+        <div class="chat-input-row">
+          <input class="chat-input" id="chatInput" placeholder="Escribe tu duda..." onkeydown="if(event.key==='Enter')sendChat()">
+          <button class="btn-send" onclick="sendChat()">
+            <svg viewBox="0 0 14 14"><path d="M1 7l11-6-4 6 4 6-11-6z"/></svg>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+let currentJobId = null;
+let pollInterval = null;
+
+// Health check al cargar
+(async () => {
+  try {
+    const res = await fetch('/api/status/test');
+    // Si el servidor responde (aunque sea 404), está vivo
+    document.getElementById('server-status').textContent = 'SERVIDOR ACTIVO · :' + (window.location.port || '3005');
+    document.getElementById('server-dot').style.background = 'var(--green)';
+    log('✔ Conexión al servidor Piston Factory establecida.', 'info');
+    log('$ Listo para compilar. Pega tu código y presiona Generar.', 'info');
+  } catch(e) {
+    document.getElementById('server-status').textContent = 'SIN CONEXIÓN';
+    document.getElementById('server-dot').style.background = '#FF5F56';
+    document.getElementById('server-dot').style.animation = 'none';
+    log('✖ No se pudo conectar al servidor. ¿Está corriendo node server.js?', 'error');
+  }
+})();
+
+function log(msg, type = 'info') {
+  const terminal = document.getElementById('terminal');
+  const span = document.createElement('span');
+  span.className = `log-line log-${type}`;
+  const ts = new Date().toTimeString().slice(0,8);
+  span.innerHTML = `<span class="log-dim">[${ts}]</span> ${msg}`;
+  terminal.appendChild(span);
+  terminal.scrollTop = terminal.scrollHeight;
+}
+
+async function generate(type) {
+  const appName = document.getElementById('appName').value.trim();
+  const packageId = document.getElementById('packageId').value.trim();
+  const code = document.getElementById('codeInput').value.trim();
+
+  if (!appName || !packageId || !code) {
+    log('⚠ Completa todos los campos antes de compilar.', 'warn');
+    log('  → Nombre de App, Package ID y Código son requeridos.', 'warn');
+    return;
+  }
+
+  // Validar packageId format antes de enviar
+  const pkgRegex = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
+  if (!pkgRegex.test(packageId)) {
+    log('✖ Package ID inválido. Formato requerido: com.empresa.app', 'error');
+    return;
+  }
+
+  if (type === 'exe') {
+    // Solo mostrar aviso si de verdad hay un problema (siempre loguear info)
+    log('  ℹ EXE usa Electron Portable — no requiere instalación.', 'dim');
+    log('  ℹ Primera vez puede tardar ~3-5 min por descarga de módulos.', 'dim');
+  }
+
+  document.getElementById('downloadBtn').classList.remove('show');
+  showProgress(true);
+  setProgress(5, type === 'apk' ? 'Iniciando compilación APK...' : 'Iniciando generación EXE...');
+  log(`▶ Compilando ${type.toUpperCase()} → "${appName}" [${packageId}]`, 'info');
+  if (type === 'apk') {
+    log('  ℹ Requiere: Java 17 + Android SDK en PATH.', 'dim');
+    log('  ℹ Tiempo estimado: 60-120 segundos.', 'dim');
+  }
+
+  const fd = new FormData();
+  fd.append('html', code);
+  fd.append('appName', appName);
+  fd.append('packageId', packageId);
+  fd.append('openRouterKey', document.getElementById('openRouterKey').value.trim());
+  fd.append('geminiKey', document.getElementById('geminiKey').value.trim());
+
+  const endpoint = type === 'apk' ? '/api/generate' : '/api/generate-exe';
+
+  try {
+    const res = await fetch(endpoint, { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) { 
+      log(`✖ Error del servidor: ${data.error}`, 'error'); 
+      showProgress(false); 
+      return; 
+    }
+    currentJobId = data.jobId;
+    log(`✔ Job registrado: ${currentJobId.slice(0,8)}... — Monitoreando...`, 'info');
+    startPolling();
+  } catch(e) {
+    log(`✖ Sin conexión al servidor: ${e.message}`, 'error');
+    log('  → ¿Está corriendo: node server.js?', 'warn');
+    showProgress(false);
+  }
+}
+
+function startPolling() {
+  if (pollInterval) clearInterval(pollInterval);
+  pollInterval = setInterval(async () => {
+    try {
+      const res = await fetch(`/api/status/${currentJobId}`);
+      const job = await res.json();
+      setProgress(job.progress || 0, job.message || '');
+      log(`  ${job.message}`, job.status === 'error' ? 'error' : 'info');
+
+      if (job.status === 'completed') {
+        clearInterval(pollInterval);
+        showProgress(false);
+        log('✔ Build completado exitosamente.', 'info');
+        const btn = document.getElementById('downloadBtn');
+        btn.href = `/api/download/${currentJobId}`;
+        btn.classList.add('show');
+      } else if (job.status === 'error') {
+        clearInterval(pollInterval);
+        showProgress(false);
+        log(`✖ ${job.message}`, 'error');
+      }
+    } catch(e) {}
+  }, 1500);
+}
+
+function setProgress(pct, label) {
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = label;
+}
+
+function showProgress(show) {
+  document.getElementById('progressWrap').classList.toggle('show', show);
+}
+
+async function convertRepo() {
+  const url = document.getElementById('repoUrl').value.trim();
+  if (!url) { log('⚠ Ingresa una URL de repositorio.', 'warn'); return; }
+
+  // Validar URL básica
+  if (!url.startsWith('http')) {
+    log('✖ URL inválida. Debe empezar con https://', 'error'); return;
+  }
+
+  // Autorellenar nombre de app desde la URL del repo
+  const derivedName = url.split('/').pop().replace('.git', '') || 'RepoApp';
+  if (!document.getElementById('appName').value) {
+    document.getElementById('appName').value = derivedName;
+  }
+
+  log(`▶ Iniciando pipeline Git → EXE: ${url}`, 'info');
+  log('  ℹ Se clonará el repo, se detectará el tipo de proyecto y se empaquetará como EXE.', 'dim');
+
+  document.getElementById('downloadBtn').classList.remove('show');
+  showProgress(true);
+  setProgress(5, 'Conectando con repositorio...');
+
+  try {
+    const res = await fetch('/api/repo-to-exe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        repoUrl: url,
+        appName: document.getElementById('appName').value.trim() || derivedName,
+        packageId: document.getElementById('packageId').value.trim() || '',
+        openRouterKey: document.getElementById('openRouterKey').value.trim(),
+        geminiKey: document.getElementById('geminiKey').value.trim()
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      log(`✖ Error: ${data.error}`, 'error');
+      showProgress(false);
+      return;
+    }
+    currentJobId = data.jobId;
+    log(`✔ Pipeline iniciado: ${currentJobId.slice(0,8)}... Monitoreando...`, 'info');
+    startPolling();
+  } catch(e) {
+    log(`✖ Sin conexión al servidor: ${e.message}`, 'error');
+    showProgress(false);
+  }
+}
+
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  const msgs = document.getElementById('chatMessages');
+
+  // Mensaje del usuario
+  const userMsg = document.createElement('div');
+  userMsg.className = 'msg msg-user';
+  userMsg.textContent = msg;
+  msgs.appendChild(userMsg);
+  input.value = '';
+  msgs.scrollTop = msgs.scrollHeight;
+
+  // Mensaje del agente (Efecto de escribiendo...)
+  const agentMsg = document.createElement('div');
+  agentMsg.className = 'msg msg-agent';
+  agentMsg.innerHTML = '<span class="log-dim">Analizando consulta...</span>';
+  msgs.appendChild(agentMsg);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg })
+    });
+    if (!res.ok) throw new Error('Servidor inaccesible');
+    const data = await res.json();
+    
+    agentMsg.innerHTML = data.reply;
+    
+    // Si la IA detecta que puede repararlo, renderizar el botón interactivo premium
+    if (data.canSelfRepair && data.repairId) {
+      const repairBtn = document.createElement('button');
+      repairBtn.className = 'btn-primary';
+      repairBtn.style.marginTop = '12px';
+      repairBtn.style.background = 'var(--green)';
+      repairBtn.style.color = '#000';
+      repairBtn.style.width = '100%';
+      repairBtn.style.fontSize = '11.5px';
+      repairBtn.style.padding = '8px 12px';
+      repairBtn.innerHTML = `🔧 Reparar con APPKIS IA`;
+      repairBtn.onclick = () => runSelfRepair(data.repairId);
+      agentMsg.appendChild(repairBtn);
+    }
+  } catch(e) {
+    agentMsg.innerHTML = `⚠️ <strong>Error de enlace neuronal:</strong> No pude conectarme con el cerebro de APPKIS backend. Asegúrate de que el servidor esté activo.`;
+  }
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+async function runSelfRepair(repairId) {
+  const msgs = document.getElementById('chatMessages');
+  
+  // Agregar log en chat
+  const actionMsg = document.createElement('div');
+  actionMsg.className = 'msg msg-agent';
+  actionMsg.innerHTML = `⚡ <strong>Iniciando protocolo de autocuración táctica...</strong>`;
+  msgs.appendChild(actionMsg);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  try {
+    const res = await fetch('/api/self-repair', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ repairId })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Error desconocido');
+
+    actionMsg.innerHTML = `✅ <strong>Sistemas Restablecidos:</strong><br>${data.message}`;
+    
+    // Limpiar terminal y reconectar consola con el nuevo Job
+    const terminal = document.getElementById('terminal');
+    terminal.innerHTML = `
+      <span class="log-line log-dim">╔══════════════════════════════════════╗</span>
+      <span class="log-line log-dim">║  PISTON QUARKS · APPKIS ENGINE v20   ║</span>
+      <span class="log-line log-dim">║  SISTEMA DE AUTOCURACIÓN ACTIVO      ║</span>
+      <span class="log-line log-dim">╚══════════════════════════════════════╝</span>
+      <span class="log-line"> </span>
+      <span class="log-line"><span class="log-prompt">$</span> <span class="log-warn">🔧 Iniciando compilación de recuperación...</span></span>
+    `;
+
+    currentJobId = data.newJobId;
+    showProgress(true);
+    setProgress(5, 'Autocuración iniciada...');
+    log(`🔧 Compilación relanzada con éxito: Job [${currentJobId.slice(0,8)}]`, 'warn');
+    startPolling();
+
+  } catch(e) {
+    actionMsg.innerHTML = `❌ <strong>Fallo de Autocuración:</strong> No se pudo completar la reparación: ${e.message}`;
+  }
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function toggleHistory() {
+  const modal = document.getElementById('historyModal');
+  modal.classList.add('show');
+  loadHistory();
+}
+
+function closeHistory() {
+  document.getElementById('historyModal').classList.remove('show');
+}
+
+function fmtSize(bytes) {
+  if (!bytes) return '—';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  const pad = n => String(n).padStart(2,'0');
+  return `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+async function loadHistory() {
+  const body = document.getElementById('historyBody');
+  const count = document.getElementById('historyCount');
+  const info = document.getElementById('historyInfo');
+
+  body.innerHTML = '<div class="modal-empty"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>Cargando...</div>';
+
+  try {
+    const res = await fetch('/api/registry');
+    if (!res.ok) throw new Error('Error del servidor');
+    const entries = await res.json();
+    count.textContent = entries.length;
+
+    if (entries.length === 0) {
+      body.innerHTML = `<div class="modal-empty">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="3" y="2" width="10" height="12" rx="1"/><path d="M6 6h4M6 9h4M6 12h2"/></svg>
+        No hay builds registrados aún.<br>
+        <span style="color:var(--text-faint)">Genera tu primer APK o EXE para verlo aquí.</span>
+      </div>`;
+      info.textContent = 'Sin registros · APPKIS Factory';
+      return;
+    }
+
+    let totalSize = 0;
+    entries.forEach(e => { totalSize += (e.size || 0); });
+    info.textContent = `${entries.length} builds · ${fmtSize(totalSize)} total · APPKIS Factory`;
+
+    const table = document.createElement('table');
+    table.className = 'registry-table';
+    table.innerHTML = `<thead><tr>
+      <th>App</th>
+      <th>Tipo</th>
+      <th>Archivo</th>
+      <th>Tamaño</th>
+      <th>Fecha</th>
+      <th style="text-align:right">Acciones</th>
+    </tr></thead><tbody id="registryRows"></tbody>`;
+    body.innerHTML = '';
+    body.appendChild(table);
+
+    const tbody = document.getElementById('registryRows');
+    entries.forEach(entry => {
+      const tr = document.createElement('tr');
+      tr.id = `reg-${entry.id}`;
+      const typeClass = entry.type === 'apk' ? 'badge-apk' : 'badge-exe';
+      const typeLabel = entry.type === 'apk' ? '📱 APK' : '🖥️ EXE';
+      const dlClass = entry.fileExists ? 'btn-dl' : 'btn-dl disabled';
+      const dlTitle = entry.fileExists ? 'Descargar' : 'Archivo no disponible';
+      tr.innerHTML = `
+        <td><div class="reg-name" title="${entry.appName}">${entry.appName}</div></td>
+        <td><span class="badge-type ${typeClass}">${typeLabel}</span></td>
+        <td><div class="reg-file" title="${entry.fileName}">${entry.fileName}</div></td>
+        <td class="reg-size">${fmtSize(entry.size)}</td>
+        <td class="reg-date">${fmtDate(entry.createdAt)}</td>
+        <td>
+          <div class="reg-actions">
+            <a class="${dlClass}" href="/api/registry/download/${entry.id}" download="${entry.fileName}" title="${dlTitle}">
+              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 1v7M3 6l3 3 3-3"/><path d="M1 10h10"/></svg>
+              ${dlTitle}
+            </a>
+            <button class="btn-del" title="Eliminar del historial" onclick="deleteEntry('${entry.id}')">
+              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h8M5 3V2h2v1M4 3v7M8 3v7M3 3l.5 7h5L9 3"/></svg>
+            </button>
+          </div>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+
+  } catch (e) {
+    body.innerHTML = `<div class="modal-empty" style="color:var(--log-error)">❎ Error al cargar historial: ${e.message}</div>`;
+  }
+}
+
+async function deleteEntry(id) {
+  if (!confirm('¿Eliminar este registro del historial? El archivo será borrado permanentemente.')) return;
+  try {
+    const res = await fetch(`/api/registry/${id}`, { method: 'DELETE' });
+    if (!res.ok) { const d = await res.json(); alert('Error: ' + d.error); return; }
+    // Animar y remover fila
+    const row = document.getElementById(`reg-${id}`);
+    if (row) { row.style.opacity = '0'; row.style.transition = 'opacity 0.3s'; setTimeout(() => { row.remove(); loadHistory(); }, 300); }
+    log(`🗑 Registro eliminado del historial: ${id.slice(0,8)}...`, 'warn');
+  } catch(e) {
+    alert('Error al eliminar: ' + e.message);
+  }
+}
+</script>
+</body>
+</html>
